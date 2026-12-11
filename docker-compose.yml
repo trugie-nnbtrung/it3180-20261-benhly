@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cpas_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cpas
+      POSTGRES_PASSWORD: cpas_password
+      POSTGRES_DB: cpas_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - cpas_pgdata:/var/lib/postgresql/data
+
+volumes:
+  cpas_pgdata:
