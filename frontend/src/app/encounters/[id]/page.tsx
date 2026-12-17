@@ -15,6 +15,7 @@ import {
   Stethoscope,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { apiFetch, getStoredUser } from "@/lib/api";
@@ -233,6 +234,18 @@ export default function EncounterDetailPage() {
     setDiagForm({ icd10_code: "", notes: "" });
     setMsg(`Đã thêm chẩn đoán ${code}.`);
     loadEncounter();
+  };
+
+  const handleDeleteDiagnosis = async (diagnosisId: string, code: string) => {
+    try {
+      await apiFetch(`/encounters/${encounterId}/diagnoses/${diagnosisId}`, {
+        method: "DELETE",
+      });
+      setMsg(`Đã xóa chẩn đoán ${code}.`);
+      loadEncounter();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Không thể xóa chẩn đoán");
+    }
   };
 
   const handleAddPlan = async (e: React.FormEvent) => {
@@ -597,11 +610,23 @@ export default function EncounterDetailPage() {
               {data.diagnoses.map((d) => (
                 <div
                   key={d.id}
-                  className="rounded-lg border border-teal-100 bg-teal-50/50 px-3 py-2 text-xs"
+                  className="flex items-start justify-between gap-2 rounded-lg border border-teal-100 bg-teal-50/50 px-3 py-2 text-xs"
                 >
-                  <span className="font-mono font-bold text-teal-800">{d.icd10_code}</span>{" "}
-                  — {d.icd10?.name_vi}
-                  {d.notes && <div className="mt-0.5 text-slate-500">{d.notes}</div>}
+                  <div>
+                    <span className="font-mono font-bold text-teal-800">{d.icd10_code}</span>{" "}
+                    — {d.icd10?.name_vi}
+                    {d.notes && <div className="mt-0.5 text-slate-500">{d.notes}</div>}
+                  </div>
+                  {isDoctor && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDiagnosis(d.id, d.icd10_code)}
+                      className="shrink-0 rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      title="Xóa chẩn đoán"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
