@@ -83,7 +83,7 @@ def list_encounters(
     status_filter: str | None = Query(default=None, alias="status"),
     department_id: str | None = None,
     limit: int = Query(default=60, ge=1, le=200),
-    _: User = Depends(require_roles("ADMIN", "NURSE", "DOCTOR", "ANALYST")),
+    _: User = Depends(require_roles("ADMIN", "NURSE", "DOCTOR")),
     db: Session = Depends(get_db),
 ):
     stmt = (

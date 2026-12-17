@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Clock, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, Clock, Filter, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { apiFetch, getStoredUser } from "@/lib/api";
 
@@ -49,7 +49,16 @@ export default function PatientsPage() {
   const canEdit = user?.role === "NURSE" || user?.role === "DOCTOR";
 
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState({
+    q: "",
+    gender: "",
+    blood_type: "",
+    age_group: "",
+    has_chronic: "",
+    chronic: "",
+    has_allergy: "",
+    allergen: "",
+  });
   const [showCreate, setShowCreate] = useState(false);
   const [selectedTimeline, setSelectedTimeline] = useState<TimelineData | null>(null);
   const [allergyForm, setAllergyForm] = useState({
@@ -68,16 +77,62 @@ export default function PatientsPage() {
   });
   const [error, setError] = useState("");
 
-  const loadPatients = async (q = query) => {
+  const loadPatients = async (f = filters) => {
     try {
-      const data = await apiFetch<Patient[]>(
-        `/patients?q=${encodeURIComponent(q)}`
-      );
+      const params = new URLSearchParams();
+      if (f.q.trim()) params.set("q", f.q.trim());
+      if (f.gender) params.set("gender", f.gender);
+      if (f.blood_type) params.set("blood_type", f.blood_type);
+      if (f.age_group === "0-17") {
+        params.set("min_age", "0");
+        params.set("max_age", "17");
+      } else if (f.age_group === "18-35") {
+        params.set("min_age", "18");
+        params.set("max_age", "35");
+      } else if (f.age_group === "36-55") {
+        params.set("min_age", "36");
+        params.set("max_age", "55");
+      } else if (f.age_group === "56-70") {
+        params.set("min_age", "56");
+        params.set("max_age", "70");
+      } else if (f.age_group === "71+") {
+        params.set("min_age", "71");
+      }
+      if (f.has_chronic) params.set("has_chronic", f.has_chronic);
+      if (f.chronic.trim()) params.set("chronic", f.chronic.trim());
+      if (f.has_allergy) params.set("has_allergy", f.has_allergy);
+      if (f.allergen.trim()) params.set("allergen", f.allergen.trim());
+
+      const qs = params.toString();
+      const data = await apiFetch<Patient[]>(`/patients${qs ? `?${qs}` : ""}`);
       setPatients(data);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Không thể tải danh sách bệnh nhân");
     }
   };
+
+  const updateFilter = (patch: Partial<typeof filters>) => {
+    const next = { ...filters, ...patch };
+    setFilters(next);
+    loadPatients(next);
+  };
+
+  const resetFilters = () => {
+    const empty = {
+      q: "",
+      gender: "",
+      blood_type: "",
+      age_group: "",
+      has_chronic: "",
+      chronic: "",
+      has_allergy: "",
+      allergen: "",
+    };
+    setFilters(empty);
+    loadPatients(empty);
+  };
+
+  const hasActiveFilter = Object.values(filters).some((v) => v !== "");
 
   const openTimeline = async (patientId: string) => {
     try {
@@ -89,7 +144,7 @@ export default function PatientsPage() {
   };
 
   useEffect(() => {
-    loadPatients("");
+    loadPatients(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -120,7 +175,7 @@ export default function PatientsPage() {
         blood_type: "O+",
         chronic_text: "",
       });
-      loadPatients(query);
+      loadPatients(filters);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Lỗi tạo bệnh nhân");
     }
@@ -140,7 +195,7 @@ export default function PatientsPage() {
       reaction: "",
     });
     await openTimeline(selectedTimeline.patient.id);
-    loadPatients(query);
+    loadPatients(filters);
   };
 
   const handleDeleteAllergy = async (allergyId: string) => {
@@ -150,7 +205,7 @@ export default function PatientsPage() {
       { method: "DELETE" }
     );
     await openTimeline(selectedTimeline.patient.id);
-    loadPatients(query);
+    loadPatients(filters);
   };
 
   return (
@@ -237,18 +292,110 @@ export default function PatientsPage() {
         </form>
       )}
 
-      <div className="mb-4 flex gap-2">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+      {/* Multi-criteria Filter Bar */}
+      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-600">
+            <Filter className="h-3.5 w-3.5 text-teal-600" />
+            Bộ lọc hồ sơ bệnh nhân
+            <span className="rounded-full bg-teal-50 px-2 py-0.5 font-semibold normal-case text-teal-700">
+              {patients.length} kết quả
+            </span>
+          </div>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Đặt lại bộ lọc
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative lg:col-span-2">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              value={filters.q}
+              onChange={(e) => updateFilter({ q: e.target.value })}
+              placeholder="Tìm theo mã BN, họ tên, SĐT, CCCD..."
+              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs focus:border-teal-500 focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={filters.gender}
+            onChange={(e) => updateFilter({ gender: e.target.value })}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
+          >
+            <option value="">Tất cả giới tính</option>
+            <option value="MALE">Nam</option>
+            <option value="FEMALE">Nữ</option>
+            <option value="OTHER">Khác</option>
+          </select>
+
+          <select
+            value={filters.blood_type}
+            onChange={(e) => updateFilter({ blood_type: e.target.value })}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
+          >
+            <option value="">Tất cả nhóm máu</option>
+            {["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"].map((bt) => (
+              <option key={bt} value={bt}>
+                Nhóm máu {bt}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filters.age_group}
+            onChange={(e) => updateFilter({ age_group: e.target.value })}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
+          >
+            <option value="">Tất cả độ tuổi</option>
+            <option value="0-17">Dưới 18 tuổi</option>
+            <option value="18-35">18 – 35 tuổi</option>
+            <option value="36-55">36 – 55 tuổi</option>
+            <option value="56-70">56 – 70 tuổi</option>
+            <option value="71+">Trên 70 tuổi</option>
+          </select>
+
+          <select
+            value={filters.has_chronic}
+            onChange={(e) => updateFilter({ has_chronic: e.target.value })}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
+          >
+            <option value="">Bệnh nền: Tất cả</option>
+            <option value="true">Có bệnh nền</option>
+            <option value="false">Không có bệnh nền</option>
+          </select>
+
           <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              loadPatients(e.target.value);
-            }}
-            placeholder="Tìm theo mã BN, họ tên, SĐT..."
-            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm"
+            value={filters.chronic}
+            onChange={(e) => updateFilter({ chronic: e.target.value })}
+            placeholder="Lọc tên bệnh nền (vd: Tăng huyết áp)..."
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none"
           />
+
+          <div className="flex gap-2">
+            <select
+              value={filters.has_allergy}
+              onChange={(e) => updateFilter({ has_allergy: e.target.value })}
+              className="w-1/2 rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-teal-500 focus:outline-none"
+            >
+              <option value="">Dị ứng: Tất cả</option>
+              <option value="true">Có dị ứng</option>
+              <option value="false">Không dị ứng</option>
+            </select>
+            <input
+              value={filters.allergen}
+              onChange={(e) => updateFilter({ allergen: e.target.value })}
+              placeholder="Tác nhân (Penicillin)..."
+              className="w-1/2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-teal-500 focus:outline-none"
+            />
+          </div>
         </div>
       </div>
 
@@ -268,7 +415,7 @@ export default function PatientsPage() {
               <th className="px-4 py-3">Nhóm máu</th>
               <th className="px-4 py-3">Bệnh nền</th>
               <th className="px-4 py-3">Cảnh báo dị ứng</th>
-              <th className="px-4 py-3 text-right">Lịch sử</th>
+              {canEdit && <th className="px-4 py-3 text-right">Lịch sử</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -321,8 +468,8 @@ export default function PatientsPage() {
                     <span className="text-xs text-slate-400">Không</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  {canEdit && (
+                {canEdit && (
+                  <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => openTimeline(p.id)}
                       className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
@@ -330,8 +477,8 @@ export default function PatientsPage() {
                       <Clock className="h-3.5 w-3.5" />
                       Timeline & Dị ứng
                     </button>
-                  )}
-                </td>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

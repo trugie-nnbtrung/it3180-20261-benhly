@@ -57,11 +57,23 @@ class DepartmentCreate(BaseModel):
     name: str
 
 
+class DepartmentUpdate(BaseModel):
+    code: str | None = None
+    name: str | None = None
+    is_active: bool | None = None
+
+
 class ICD10Create(BaseModel):
     code: str
     name_vi: str
     name_en: str
     category: str
+
+
+class ICD10Update(BaseModel):
+    name_vi: str | None = None
+    name_en: str | None = None
+    category: str | None = None
 
 
 class ICD10Out(BaseModel):

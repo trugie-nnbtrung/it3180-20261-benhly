@@ -1,4 +1,5 @@
 import secrets
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import desc, or_, select
@@ -21,10 +22,23 @@ def _generate_patient_code(db: Session) -> str:
     return f"BN-{secrets.token_hex(4).upper()}"
 
 
+def _calc_age(dob: date) -> int:
+    today = date.today()
+    return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
+
+
 @router.get("", response_model=list[PatientOut])
 def list_patients(
     q: str = Query(default="", max_length=100),
-    limit: int = Query(default=50, ge=1, le=200),
+    gender: str | None = Query(default=None),
+    blood_type: str | None = Query(default=None),
+    min_age: int | None = Query(default=None, ge=0, le=150),
+    max_age: int | None = Query(default=None, ge=0, le=150),
+    has_allergy: bool | None = Query(default=None),
+    allergen: str = Query(default="", max_length=100),
+    has_chronic: bool | None = Query(default=None),
+    chronic: str = Query(default="", max_length=100),
+    limit: int = Query(default=100, ge=1, le=200),
     _: User = Depends(require_roles("ADMIN", "NURSE", "DOCTOR")),
     db: Session = Depends(get_db),
 ):
@@ -39,7 +53,46 @@ def list_patients(
                 Patient.national_id.ilike(like),
             )
         )
-    return db.scalars(stmt.order_by(desc(Patient.created_at)).limit(limit)).all()
+    if gender:
+        stmt = stmt.where(Patient.gender == gender)
+    if blood_type:
+        stmt = stmt.where(Patient.blood_type == blood_type)
+
+    rows = db.scalars(stmt.order_by(desc(Patient.created_at))).all()
+
+    filtered: list[Patient] = []
+    allergen_q = allergen.strip().lower()
+    chronic_q = chronic.strip().lower()
+
+    for p in rows:
+        age = _calc_age(p.date_of_birth)
+        if min_age is not None and age < min_age:
+            continue
+        if max_age is not None and age > max_age:
+            continue
+        if has_allergy is True and len(p.allergies) == 0:
+            continue
+        if has_allergy is False and len(p.allergies) > 0:
+            continue
+        if allergen_q and not any(
+            allergen_q in (a.allergen_name or "").lower()
+            or allergen_q in (a.reaction or "").lower()
+            for a in p.allergies
+        ):
+            continue
+        chronics = p.chronic_conditions or []
+        if has_chronic is True and len(chronics) == 0:
+            continue
+        if has_chronic is False and len(chronics) > 0:
+            continue
+        if chronic_q and not any(chronic_q in c.lower() for c in chronics):
+            continue
+
+        filtered.append(p)
+        if len(filtered) >= limit:
+            break
+
+    return filtered
 
 
 @router.post("", response_model=PatientOut, status_code=status.HTTP_201_CREATED)

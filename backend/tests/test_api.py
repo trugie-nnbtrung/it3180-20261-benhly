@@ -54,14 +54,39 @@ class CPASIntegrationTest(unittest.TestCase):
             self.client.post(f"/api/v1/ai/encounters/{enc_id}/suggest", headers=self.nurse_headers).status_code,
             403,
         )
-        # Analyst cannot read patient list (PII protection)
+        # Analyst cannot read patient list or encounters (PII protection)
         self.assertEqual(
             self.client.get("/api/v1/patients", headers=self.analyst_headers).status_code,
             403,
         )
-        # Doctor cannot view system audit logs
+        self.assertEqual(
+            self.client.get("/api/v1/encounters", headers=self.analyst_headers).status_code,
+            403,
+        )
+        # Doctor & Nurse cannot access admin user list or audit logs
+        self.assertEqual(
+            self.client.get("/api/v1/admin/users", headers=self.doctor_headers).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/admin/users", headers=self.nurse_headers).status_code,
+            403,
+        )
         self.assertEqual(
             self.client.get("/api/v1/admin/audit-logs", headers=self.doctor_headers).status_code,
+            403,
+        )
+        # Nurse cannot add ICD-10 diagnosis or export analytics CSV
+        self.assertEqual(
+            self.client.post(
+                f"/api/v1/encounters/{enc_id}/diagnoses",
+                headers=self.nurse_headers,
+                json={"icd10_code": "J18.9", "is_primary": True},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.get("/api/v1/analytics/export", headers=self.doctor_headers).status_code,
             403,
         )
         # Admin can view audit logs
