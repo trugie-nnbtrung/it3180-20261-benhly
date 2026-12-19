@@ -1,6 +1,6 @@
 # 🏥 CPAS — Hệ thống Quản lý và Phân tích Dữ liệu Bệnh lý tại Bệnh viện
 
-> Đồ án môn **Nhập môn Công nghệ phần mềm (IT3180)** — Học kỳ 2026.1 — Mã lớp `172879` — **Nhóm 4** — Đại học Bách khoa Hà Nội (HUST)
+> Đồ án môn **Nhập môn Công nghệ phần mềm (IT3180)** — Học kỳ 2026.1 — Mã lớp `172879` — **GVHD: Nguyễn Nhất Hải** — **Nhóm 4** — Đại học Bách khoa Hà Nội (HUST)
 
 Ứng dụng web nội bộ bệnh viện phục vụ quản lý toàn diện hồ sơ bệnh lý và phân tích dữ liệu lâm sàng: quản lý hồ sơ bệnh nhân, tiền sử bệnh nền & cảnh báo dị ứng, tiếp đón & quản lý đợt khám/điều trị, chỉ số sinh tồn, kết quả cận lâm sàng, chẩn đoán chuẩn **ICD-10**, phác đồ điều trị/đơn thuốc, **Trợ lý AI hỗ trợ quyết định lâm sàng** (ẩn danh PII tự động), Dashboard phân tích bệnh lý xuất **CSV**, phân quyền **RBAC** 4 vai trò và nhật ký truy cập **Audit Log**.
 
@@ -89,6 +89,7 @@ Toàn bộ tài liệu phân tích, thiết kế và kiểm thử theo quy trìn
 - [`docs/01-SRS.md`](docs/01-SRS.md) — Đặc tả yêu cầu phần mềm (SRS), ma trận RBAC, quy trình nghiệp vụ & phân công nhóm 5 thành viên
 - [`docs/02-System-Design.md`](docs/02-System-Design.md) — Kiến trúc tổng thể, Use Case, ERD 13 bảng PostgreSQL, Sequence Diagram luồng AI & đặc tả REST API
 - [`docs/03-Test-Plan.md`](docs/03-Test-Plan.md) — Kế hoạch kiểm thử và bảng 11 ca kiểm thử (Test Cases) ánh xạ theo yêu cầu `FR-*` / `NFR-*`
+- [`docs/04-Final-Report.md`](docs/04-Final-Report.md) / [`docs/04-Final-Report.docx`](docs/04-Final-Report.docx) — **Báo cáo tổng kết đồ án học phần IT3180** (bản Markdown & bản Microsoft Word chuẩn học thuật HUST)
 
 ---
 
@@ -183,7 +184,9 @@ it3180-20261-benhly/
 ├── docs/                          # Tài liệu đồ án CNPM
 │   ├── 01-SRS.md                  # Đặc tả yêu cầu phần mềm
 │   ├── 02-System-Design.md        # Thiết kế kiến trúc, Use Case, ERD, API
-│   └── 03-Test-Plan.md            # Kế hoạch & bộ ca kiểm thử
+│   ├── 03-Test-Plan.md            # Kế hoạch & bộ ca kiểm thử
+│   ├── 04-Final-Report.md         # Báo cáo tổng kết đồ án học phần IT3180 (Markdown)
+│   └── 04-Final-Report.docx       # Báo cáo tổng kết đồ án học phần IT3180 (Word)
 │
 ├── backend/                       # FastAPI Backend
 │   ├── requirements.txt
@@ -248,7 +251,7 @@ Phân quyền được kiểm soát ở **2 tầng**: Dependency `require_roles(
 
 ## 👥 Thành viên nhóm
 
-> **Nhóm 4** — Học phần **IT3180 (Nhập môn Công nghệ phần mềm)** — Học kỳ 2026.1 — Mã lớp `172879` — Đại học Bách khoa Hà Nội
+> **Nhóm 4** — Học phần **IT3180 (Nhập môn Công nghệ phần mềm)** — Học kỳ 2026.1 — Mã lớp `172879` — **GVHD: Nguyễn Nhất Hải** — Đại học Bách khoa Hà Nội
 
 | STT | MSSV | Họ và tên | Email |
 |-----|------|-----------|-------|
@@ -261,5 +264,5 @@ Phân quyền được kiểm soát ở **2 tầng**: Dependency `require_roles(
 ---
 
 <p align="center">
-  <i>Đồ án môn Nhập môn Công nghệ phần mềm (IT3180 · Lớp 172879 · HK 2026.1 · Nhóm 4) — Đại học Bách khoa Hà Nội</i>
+  <i>Đồ án môn Nhập môn Công nghệ phần mềm (IT3180 · Lớp 172879 · HK 2026.1 · GVHD: Nguyễn Nhất Hải · Nhóm 4) — Đại học Bách khoa Hà Nội</i>
 </p>
